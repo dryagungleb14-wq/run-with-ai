@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "runs": [
+    {
+      "id": "2030-01-05-screenshot",
+      "date": "2030-01-05",
+      "start_local": "2030-01-05T07:10:00-03:00",
+      "distance_km": 5.02,
+      "workout_seconds": 2280,
+      "avg_hr_bpm": 142,
+      "provenance_note": "Демо: поля, которые агент переписывает со скрина итогов. Данные выдуманные.",
+      "sources": ["inbox/2030-01-05-summary.txt"]
+    }
+  ],
+  "checkins": [
+    {
+      "run_id": "2030-01-05-screenshot",
+      "effort_low": 4,
+      "effort_high": 4,
+      "pain": "no",
+      "next_day": "normal",
+      "note": "Демо: усилие со скрина, ощущения со слов бегуна.",
+      "sources": ["inbox/2030-01-05-summary.txt"]
+    }
+  ],
+  "plans": [
+    {
+      "id": "2030-01-06-week-v1",
+      "week_start": "2030-01-06",
+      "week_end": "2030-01-12",
+      "status": "active",
+      "sessions": [
+        {"id": "2030-01-08", "planned_date": "2030-01-08", "label": "5 км легко, разговорный темп, до 42 минут", "status": "planned"},
+        {"id": "2030-01-11", "planned_date": "2030-01-11", "label": "6 км спокойно, если ноги восстановились; иначе 5 км", "status": "planned"}
+      ],
+      "sources": ["inbox/2030-01-05-summary.txt"]
+    }
+  ]
+}
