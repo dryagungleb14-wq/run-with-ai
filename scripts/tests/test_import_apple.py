@@ -43,7 +43,7 @@ class AppleImportTest(unittest.TestCase):
             self.assertEqual(len(manifest["source_sha256"]), 64)
             self.assertNotIn("HeartRate", (root / "run-os" / "journal.json").read_text())
             xml.write_text(XML + "\n")
-            self.assertIn("Apple XML изменён или недоступен", state(root, date(2026, 9, 4)))
+            self.assertIn("удалены или заменены", state(root, date(2026, 9, 4)))
 
 
 if __name__ == "__main__":

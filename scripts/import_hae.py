@@ -198,10 +198,7 @@ def snapshot(root: Path, workout: dict, source: Path, suffix: str = "") -> str:
 
 
 def same_run(record: dict, run: dict) -> bool:
-    """Same workout even if one copy is stored in another time zone (Apple XML uses the phone's zone at export)."""
-    if record.get("start_local") and run.get("start_local"):
-        left, right = datetime.fromisoformat(record["start_local"]), datetime.fromisoformat(run["start_local"])
-        return abs((left - right).total_seconds()) < 120
+    """Same workout, even if one copy is stored in another time zone or with a wrong offset."""
     return possible_duplicate(record, run)
 
 
@@ -230,6 +227,10 @@ def plan_import(root: Path, folders: list[Path], since: str | None, from_day: st
         same_day = [run for run in existing if run["date"] == record["date"] and not run.get("start_local")]
         if same_day:
             result["held_for_review"].append(f"{record['id']}: в тот же день есть {', '.join(r['id'] for r in same_day)} без времени старта")
+            continue
+        twin = next((kept for kept, _, _ in result["new"] if same_run(record, kept)), None)
+        if twin is not None:  # одну пробежку записали два приложения: оставляем первую (обычно часы)
+            result["skipped"].append(f"{record['id']}: та же пробежка, что {twin['id']}, записана другим приложением")
             continue
         result["new"].append((record, workout, source))
     result["newest_file"] = files[-1].name if files else None
@@ -268,9 +269,10 @@ def main() -> None:
     args = parser.parse_args()
     root = args.root.expanduser().resolve()
     folders = [d.expanduser() for d in (args.dir or [DEFAULT_DIR, SHORTCUTS_DIR])]
-    missing = [str(d) for d in folders if not d.is_dir()]
-    if missing:
-        raise SystemExit(f"Нет папки автоэкспорта: {', '.join(missing)}")
+    existing = [d for d in folders if d.is_dir()]
+    if not existing:
+        raise SystemExit("Нет ни одной папки автоэкспорта: " + ", ".join(str(d) for d in folders))
+    folders = existing
     from_day = None if args.all or args.since else (today() - timedelta(days=RECENT_DAYS)).isoformat()
     plan = plan_import(root, folders, args.since, from_day)
     summary = {

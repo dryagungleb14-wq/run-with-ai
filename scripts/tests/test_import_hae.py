@@ -65,7 +65,7 @@ class HealthAutoExportImportTest(unittest.TestCase):
         again = plan_import(self.root, [self.export], None)
         self.assertEqual((len(again["new"]), len(again["already_in_journal"])), (0, 1))
         self.assertEqual(apply_import(self.root, again), {"added": 0, "unchanged": 0})
-        self.assertIn("Автоэкспорт Health Auto Export", state(self.root, date(2030, 1, 1)))
+        self.assertIn("Health Auto Export: последняя пробежка", state(self.root, date(2030, 1, 1)))
 
     def test_same_instant_in_other_time_zone_is_known(self):
         (self.root / "src.md").parent.mkdir(parents=True, exist_ok=True)

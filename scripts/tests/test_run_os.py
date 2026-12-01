@@ -47,7 +47,7 @@ class RunOsTest(unittest.TestCase):
         self.assertEqual(journal_path(self.root).read_bytes(), before)
         result = state(self.root, date(2026, 9, 28))
         self.assertIn("Боль: unknown. Следующее утро: unknown", result)
-        self.assertIn("нет подтверждённого плана", result)
+        self.assertIn("на эту дату нет", result)
         self.assertNotIn("9,5 км (planned)", result)
 
     def test_conflict_is_atomic_and_source_change_is_visible(self):
@@ -58,7 +58,7 @@ class RunOsTest(unittest.TestCase):
             import_batch(self.root, {"schema": 1, "runs": [duplicate]})
         self.assertEqual(journal_path(self.root).read_bytes(), before)
         (self.root / "reports" / "run.md").write_text("changed source")
-        self.assertIn("Изменились или исчезли источники", state(self.root, date(2026, 9, 28)))
+        self.assertIn("Изменились или исчезли файлы-источники", state(self.root, date(2026, 9, 28)))
         with self.assertRaisesRegex(ValueError, "Источник изменился"):
             import_batch(self.root, {"schema": 1, "runs": [self.run]})
         self.assertEqual(journal_path(self.root).read_bytes(), before)
@@ -86,7 +86,7 @@ class RunOsTest(unittest.TestCase):
         self.assertFalse(journal_path(self.root).exists())
         first = dict(self.plan, id="a", status="active")
         second = dict(self.plan, id="b", status="active")
-        with self.assertRaisesRegex(ValueError, "Более одного"):
+        with self.assertRaisesRegex(ValueError, "Два активных плана"):
             import_batch(self.root, {"schema": 1, "plans": [first, second]})
         self.assertFalse(journal_path(self.root).exists())
 

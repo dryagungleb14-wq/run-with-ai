@@ -13,7 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
-from run_os import DEFAULT_ROOT, import_batch
+from run_os import DEFAULT_ROOT, dedupe, import_batch, known_run, load
 
 
 DISTANCE_FACTORS = {"km": Decimal("1"), "m": Decimal("0.001"), "mi": Decimal("1.609344")}
@@ -142,14 +142,23 @@ def prepare_batch(root: Path, xml_path: Path, since: str) -> tuple[Path, dict]:
     after = xml_path.stat()
     if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
         raise RuntimeError("Apple XML изменился во время контрольного хеша")
+    # Пробежки, которые уже есть в журнале (из прошлой выгрузки или со скрина), пропускаем: журнал их уже знает.
+    # Одну пробежку могли записать два приложения (часы и Strava): оставляем запись часов.
+    runs, dropped = dedupe(runs, prefer=lambda run: 0 if "watch" in run.get("apple_source_name", "").lower() else 1)
+    metadata["duplicates_in_export"] = [f"{extra['id']} ({extra.get('apple_source_name')}) = {kept['id']}" for extra, kept in dropped]
+    journal = load(root)
+    fresh = [run for run in runs if known_run(journal, run) is None]
+    metadata["already_in_journal"] = len(runs) - len(fresh)
     day = parse_apple_time(metadata["export_date"]).date().isoformat() if metadata["export_date"] else "undated"
-    manifest = root / "run-os" / f"apple-{day}-manifest.json"
-    batch_path = root / "run-os" / f"apple-{day}-batch.json"
+    stem = f"apple-{day}-{metadata['source_sha256'][:8]}"
+    manifest = root / "run-os" / f"{stem}-manifest.json"
+    batch_path = root / "run-os" / f"{stem}-batch.json"
     relative = str(manifest.relative_to(root))
-    for run in runs:
+    for run in fresh:
         run["sources"] = [relative]
-    atomic_json(manifest, metadata)
-    atomic_json(batch_path, {"schema": 1, "runs": runs})
+    if not manifest.exists():  # манифест – источник уже записанных пробежек, его не переписываем
+        atomic_json(manifest, {k: v for k, v in metadata.items() if k not in ("already_in_journal", "duplicates_in_export")})
+    atomic_json(batch_path, {"schema": 1, "runs": fresh})
     return batch_path, metadata
 
 
@@ -162,7 +171,7 @@ def main() -> None:
     args = parser.parse_args()
     root, xml_path = args.root.expanduser().resolve(), args.xml.expanduser().resolve()
     batch, metadata = prepare_batch(root, xml_path, args.since)
-    summary = {"batch": str(batch), "export_date": metadata["export_date"], "counts": metadata["counts"], "imported_running": metadata["imported_running"]}
+    summary = {"batch": str(batch), "export_date": metadata["export_date"], "counts": metadata["counts"], "running_in_export": metadata["imported_running"], "already_in_journal": metadata["already_in_journal"], "duplicates_in_export": metadata["duplicates_in_export"]}
     if not args.prepare_only:
         summary["journal"] = import_batch(root, json.loads(batch.read_text()))
     print(json.dumps(summary, ensure_ascii=False))
